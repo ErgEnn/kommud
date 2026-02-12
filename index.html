@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estonian E-Invoices</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <script src="https://unpkg.com/mustache@4.2.0/mustache.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <main class="container" >      
+        <div id="charts-container" style="display: none; margin-bottom: 2rem;">
+            <div id="charts-grid">
+                
+                <div style="margin-bottom: 2rem;">
+                    <h3>Küte/tsirkulatsioon</h3>
+                    <canvas id="chart-kute-tsirkulatsioon" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Elekter - Kogused ja kulud</h3>
+                    <canvas id="chart-elekter-amounts" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Elekter - Hinnad</h3>
+                    <canvas id="chart-elekter-prices" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Vesi - Kogused ja kulud</h3>
+                    <canvas id="chart-vesi-amounts" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Vesi - Hinnad</h3>
+                    <canvas id="chart-vesi-prices" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Vee soojendamine</h3>
+                    <canvas id="chart-vee-soojendamine" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Vesi (üld)</h3>
+                    <canvas id="chart-vesi-uld" width="400" height="200"></canvas>
+                </div>
+                <details>
+                    <summary style="cursor: pointer; margin-bottom: 1rem;">Näita kõiki graafikuid</summary>
+                <div style="margin-bottom: 2rem;">
+                    <h3>ATS hooldus</h3>
+                    <canvas id="chart-ats-hooldus" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Haldusteenus</h3>
+                    <canvas id="chart-haldusteenus" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Haljastus Muru niitmine</h3>
+                    <canvas id="chart-haljastus-muru" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Heakorrateenus</h3>
+                    <canvas id="chart-heakorrateenus" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Juhatuse liikme tasu</h3>
+                    <canvas id="chart-juhatuse-tasu" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Kindlustus</h3>
+                    <canvas id="chart-kindlustus" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Lifti hooldus</h3>
+                    <canvas id="chart-lifti-hooldus" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Lumekoristus</h3>
+                    <canvas id="chart-lumekoristus" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Muruniitmine</h3>
+                    <canvas id="chart-muruniitmine" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Prügivedu</h3>
+                    <canvas id="chart-prugivedu" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Reservfond</h3>
+                    <canvas id="chart-reservfond" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Reservkapital</h3>
+                    <canvas id="chart-reservkapital" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Tänavavalgustus</h3>
+                    <canvas id="chart-tanavavalgustus" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Vaipade vahetus</h3>
+                    <canvas id="chart-vaipade-vahetus" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Videovalve</h3>
+                    <canvas id="chart-videovalve" width="400" height="200"></canvas>
+                </div>
+                <div style="margin-bottom: 2rem;">
+                    <h3>Üldelekter</h3>
+                    <canvas id="chart-uldelekter" width="400" height="200"></canvas>
+                </div>
+                </details>
+            </div>
+        </div>
+        
+        <div id="invoice-table"></div>
+    </main>
+
+    <script id="invoice-template" type="x-tmpl-mustache">
+        {{#invoices.length}}
+        <table class="striped">
+            <thead>
+                <tr>
+                    <th>Kuupäev</th>
+                    {{#itemColumns}}
+                    <th>{{.}}</th>
+                    {{/itemColumns}}
+                    <th>Kokku</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#invoices}}
+                <tr>
+                    <td>{{formattedDate}}</td>
+                    {{#itemValues}}
+                    <td>{{#hasItem}}€{{value}}{{/hasItem}}</td>
+                    {{/itemValues}}
+                    <td><strong>€{{totalSum}}</strong></td>
+                </tr>
+                {{/invoices}}
+            </tbody>
+        </table>
+        {{/invoices.length}}
+        {{^invoices.length}}
+        <p>No invoices found.</p>
+        {{/invoices.length}}
+    </script>
+
+    <script>
+        let charts = [];
+        
+        // Hardcoded item mappings
+        const itemChartMap = {
+            'ATS hooldus': 'chart-ats-hooldus',
+            'Haldusteenus': 'chart-haldusteenus',
+            'Haljastus Muru niitmine': 'chart-haljastus-muru',
+            'Heakorrateenus': 'chart-heakorrateenus',
+            'Juhatuse liikme tasu': 'chart-juhatuse-tasu',
+            'Kindlustus': 'chart-kindlustus',
+            'Küte/tsirkulatsioon': 'chart-kute-tsirkulatsioon',
+            'Lifti hooldus': 'chart-lifti-hooldus',
+            'Lumekoristus': 'chart-lumekoristus',
+            'Muruniitmine': 'chart-muruniitmine',
+            'Prügivedu': 'chart-prugivedu',
+            'Reservfond': 'chart-reservfond',
+            'Reservkapital': 'chart-reservkapital',
+            'Tänavavalgustus': 'chart-tanavavalgustus',
+            'Vaipade vahetus': 'chart-vaipade-vahetus',
+            'Vee soojendamine': 'chart-vee-soojendamine',
+            'Vesi (üld)': 'chart-vesi-uld',
+            'Videovalve': 'chart-videovalve',
+            'Üldelekter': 'chart-uldelekter'
+        };
+        
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            try {
+                const date = new Date(dateStr);
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                              'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `${months[date.getMonth()]} ${date.getFullYear()}`;
+            } catch {
+                return dateStr;
+            }
+        }
+
+        function createElekterAmountsChart(invoices) {
+            const sortedInvoices = [...invoices].sort((a, b) => {
+                const dateA = new Date(a.invoiceDate || '1900-01-01');
+                const dateB = new Date(b.invoiceDate || '1900-01-01');
+                return dateA - dateB;
+            });
+
+            const labels = sortedInvoices.map(inv => formatDate(inv.invoiceDate));
+            
+            // Get data for both day and night electricity
+            const dayAmountData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Elekter (päevane)');
+                return item ? item.itemAmount : null;
+            });
+            
+            const nightAmountData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Elekter (öine)');
+                return item ? item.itemAmount : null;
+            });
+            
+            // Calculate total consumption (day + night)
+            const totalAmountData = sortedInvoices.map((inv, index) => {
+                const dayAmount = dayAmountData[index];
+                const nightAmount = nightAmountData[index];
+                if (dayAmount !== null && nightAmount !== null) {
+                    return dayAmount + nightAmount;
+                } else if (dayAmount !== null) {
+                    return dayAmount;
+                } else if (nightAmount !== null) {
+                    return nightAmount;
+                } else {
+                    return null;
+                }
+            });
+            
+            const dayTotalData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Elekter (päevane)');
+                return item ? item.itemTotal : null;
+            });
+            
+            const nightTotalData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Elekter (öine)');
+                return item ? item.itemTotal : null;
+            });
+            
+            const ctx = document.getElementById('chart-elekter-amounts').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Päevane kogus (kWh)',
+                        data: dayAmountData,
+                        borderColor: '#36A2EB',
+                        backgroundColor: '#36A2EB20',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#36A2EB',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y'
+                    }, {
+                        label: 'Öine kogus (kWh)',
+                        data: nightAmountData,
+                        borderColor: '#FF6384',
+                        backgroundColor: '#FF638420',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#FF6384',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y'
+                    }, {
+                        label: 'Kogus kokku (kWh)',
+                        data: totalAmountData,
+                        borderColor: '#FF9F40',
+                        backgroundColor: '#FF9F4020',
+                        borderWidth: 4,
+                        borderDash: [5, 5],
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 6,
+                        pointHoverRadius: 9,
+                        pointBackgroundColor: '#FF9F40',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y'
+                    }, {
+                        label: 'Päevane kulu (€)',
+                        data: dayTotalData,
+                        borderColor: '#4BC0C0',
+                        backgroundColor: '#4BC0C020',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#4BC0C0',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y1'
+                    }, {
+                        label: 'Öine kulu (€)',
+                        data: nightTotalData,
+                        borderColor: '#9966FF',
+                        backgroundColor: '#9966FF20',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#9966FF',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.parsed.y !== null) {
+                                        if (context.datasetIndex <= 2) {
+                                            return `${context.dataset.label}: ${context.parsed.y} kWh`;
+                                        } else {
+                                            return `${context.dataset.label}: €${context.parsed.y}`;
+                                        }
+                                    }
+                                    return 'No data';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Kuupäev'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Kogus (kWh)'
+                            },
+                            beginAtZero: true
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Kulu (€)'
+                            },
+                            beginAtZero: true,
+                            grid: {
+                                drawOnChartArea: false,
+                            }
+                        }
+                    }
+                }
+            });
+            
+            charts.push(chart);
+        }
+
+        function createElekterPricesChart(invoices) {
+            const sortedInvoices = [...invoices].sort((a, b) => {
+                const dateA = new Date(a.invoiceDate || '1900-01-01');
+                const dateB = new Date(b.invoiceDate || '1900-01-01');
+                return dateA - dateB;
+            });
+
+            const labels = sortedInvoices.map(inv => formatDate(inv.invoiceDate));
+            
+            // Get price data for both day and night electricity
+            const dayPriceData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Elekter (päevane)');
+                return item ? item.itemPrice : null;
+            });
+            
+            const nightPriceData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Elekter (öine)');
+                return item ? item.itemPrice : null;
+            });
+            
+            const ctx = document.getElementById('chart-elekter-prices').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Päevane hind (€/kWh)',
+                        data: dayPriceData,
+                        borderColor: '#36A2EB',
+                        backgroundColor: '#36A2EB20',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#36A2EB',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2
+                    }, {
+                        label: 'Öine hind (€/kWh)',
+                        data: nightPriceData,
+                        borderColor: '#FF6384',
+                        backgroundColor: '#FF638420',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#FF6384',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.parsed.y !== null) {
+                                        return `${context.dataset.label}: €${context.parsed.y}/kWh`;
+                                    }
+                                    return 'No data';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Kuupäev'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Hind (€/kWh)'
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            charts.push(chart);
+        }
+
+        function createVesiAmountsChart(invoices) {
+            const sortedInvoices = [...invoices].sort((a, b) => {
+                const dateA = new Date(a.invoiceDate || '1900-01-01');
+                const dateB = new Date(b.invoiceDate || '1900-01-01');
+                return dateA - dateB;
+            });
+
+            const labels = sortedInvoices.map(inv => formatDate(inv.invoiceDate));
+            
+            // Get data for both cold and hot water
+            const coldAmountData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Külm vesi');
+                return item ? item.itemAmount : null;
+            });
+            
+            const hotAmountData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Soe vesi');
+                return item ? item.itemAmount : null;
+            });
+            
+            // Calculate total consumption (cold + hot)
+            const totalAmountData = sortedInvoices.map((inv, index) => {
+                const coldAmount = coldAmountData[index];
+                const hotAmount = hotAmountData[index];
+                if (coldAmount !== null && hotAmount !== null) {
+                    return coldAmount + hotAmount;
+                } else if (coldAmount !== null) {
+                    return coldAmount;
+                } else if (hotAmount !== null) {
+                    return hotAmount;
+                } else {
+                    return null;
+                }
+            });
+            
+            const coldTotalData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Külm vesi');
+                return item ? item.itemTotal : null;
+            });
+            
+            const hotTotalData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Soe vesi');
+                return item ? item.itemTotal : null;
+            });
+            
+            const ctx = document.getElementById('chart-vesi-amounts').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Külm vesi kogus (m³)',
+                        data: coldAmountData,
+                        borderColor: '#36A2EB',
+                        backgroundColor: '#36A2EB20',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#36A2EB',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y'
+                    }, {
+                        label: 'Soe vesi kogus (m³)',
+                        data: hotAmountData,
+                        borderColor: '#FF6384',
+                        backgroundColor: '#FF638420',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#FF6384',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y'
+                    }, {
+                        label: 'Vesi kokku (m³)',
+                        data: totalAmountData,
+                        borderColor: '#FF9F40',
+                        backgroundColor: '#FF9F4020',
+                        borderWidth: 4,
+                        borderDash: [5, 5],
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 6,
+                        pointHoverRadius: 9,
+                        pointBackgroundColor: '#FF9F40',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y'
+                    }, {
+                        label: 'Külm vesi kulu (€)',
+                        data: coldTotalData,
+                        borderColor: '#4BC0C0',
+                        backgroundColor: '#4BC0C020',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#4BC0C0',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y1'
+                    }, {
+                        label: 'Soe vesi kulu (€)',
+                        data: hotTotalData,
+                        borderColor: '#9966FF',
+                        backgroundColor: '#9966FF20',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#9966FF',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.parsed.y !== null) {
+                                        if (context.datasetIndex <= 2) {
+                                            return `${context.dataset.label}: ${context.parsed.y} m³`;
+                                        } else {
+                                            return `${context.dataset.label}: €${context.parsed.y}`;
+                                        }
+                                    }
+                                    return 'No data';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Kuupäev'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Kogus (m³)'
+                            },
+                            beginAtZero: true
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Kulu (€)'
+                            },
+                            beginAtZero: true,
+                            grid: {
+                                drawOnChartArea: false,
+                            }
+                        }
+                    }
+                }
+            });
+            
+            charts.push(chart);
+        }
+
+        function createVesiPricesChart(invoices) {
+            const sortedInvoices = [...invoices].sort((a, b) => {
+                const dateA = new Date(a.invoiceDate || '1900-01-01');
+                const dateB = new Date(b.invoiceDate || '1900-01-01');
+                return dateA - dateB;
+            });
+
+            const labels = sortedInvoices.map(inv => formatDate(inv.invoiceDate));
+            
+            // Get price data for both cold and hot water
+            const coldPriceData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Külm vesi');
+                return item ? item.itemPrice : null;
+            });
+            
+            const hotPriceData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === 'Soe vesi');
+                return item ? item.itemPrice : null;
+            });
+            
+            const ctx = document.getElementById('chart-vesi-prices').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Külm vesi hind (€/m³)',
+                        data: coldPriceData,
+                        borderColor: '#36A2EB',
+                        backgroundColor: '#36A2EB20',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#36A2EB',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2
+                    }, {
+                        label: 'Soe vesi hind (€/m³)',
+                        data: hotPriceData,
+                        borderColor: '#FF6384',
+                        backgroundColor: '#FF638420',
+                        borderWidth: 3,
+                        fill: false,
+                        spanGaps: false,
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#FF6384',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.parsed.y !== null) {
+                                        return `${context.dataset.label}: €${context.parsed.y}/m³`;
+                                    }
+                                    return 'No data';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Kuupäev'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Hind (€/m³)'
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            charts.push(chart);
+        }
+
+        function createChart(itemName, canvasId, invoices) {
+            // Sort invoices by date ascending (oldest first)
+            const sortedInvoices = [...invoices].sort((a, b) => {
+                const dateA = new Date(a.invoiceDate || '1900-01-01');
+                const dateB = new Date(b.invoiceDate || '1900-01-01');
+                return dateA - dateB;
+            });
+
+            const labels = sortedInvoices.map(inv => formatDate(inv.invoiceDate));
+            
+            const priceData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === itemName);
+                return item ? item.itemPrice : null;
+            });
+            
+            const totalData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === itemName);
+                return item ? item.itemTotal : null;
+            });
+            
+            const amountData = sortedInvoices.map(inv => {
+                const item = inv.items.find(item => item.name === itemName);
+                return item ? item.itemAmount : null;
+            });
+            
+            // Get the item unit for the right axis label
+            const itemUnit = sortedInvoices.find(inv => {
+                const item = inv.items.find(item => item.name === itemName);
+                return item && item.itemUnit;
+            })?.items.find(item => item.name === itemName)?.itemUnit || 'units';
+            
+            // Check if unit is m² (area measurement)
+            const isAreaUnit = itemUnit === 'm²' || itemUnit === 'm2' || itemUnit.includes('m²') || itemUnit.includes('m2');
+            
+            let datasets;
+            let scales;
+            
+            if (isAreaUnit) {
+                // For area units: main Y axis = itemPrice, secondary Y axis = itemTotal
+                datasets = [{
+                    label: 'Unit Price (€)',
+                    data: priceData,
+                    borderColor: '#36A2EB',
+                    backgroundColor: '#36A2EB20',
+                    borderWidth: 3,
+                    fill: false,
+                    spanGaps: false,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: '#36A2EB',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y'
+                }, {
+                    label: 'Total Price (€)',
+                    data: totalData,
+                    borderColor: '#4BC0C0',
+                    backgroundColor: '#4BC0C020',
+                    borderWidth: 3,
+                    fill: false,
+                    spanGaps: false,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: '#4BC0C0',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y1'
+                }];
+                
+                scales = {
+                    x: {
+                        display: true,
+                        title: {
+                            display: true,
+                            text: 'Kuupäev'
+                        }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Ühiku hind (€)'
+                        },
+                        beginAtZero: true
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Kokku hind (€)'
+                        },
+                        beginAtZero: true,
+                        grid: {
+                            drawOnChartArea: false,
+                        }
+                    }
+                };
+            } else {
+                // For other units: main Y axis = prices, secondary Y axis = amount
+                datasets = [{
+                    label: 'Ühiku hind (€)',
+                    data: priceData,
+                    borderColor: '#36A2EB',
+                    backgroundColor: '#36A2EB20',
+                    borderWidth: 3,
+                    fill: false,
+                    spanGaps: false,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: '#36A2EB',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y'
+                }, {
+                    label: 'Kokku hind (€)',
+                    data: totalData,
+                    borderColor: '#4BC0C0',
+                    backgroundColor: '#4BC0C020',
+                    borderWidth: 3,
+                    fill: false,
+                    spanGaps: false,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: '#4BC0C0',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y'
+                }, {
+                    label: `Kogus (${itemUnit})`,
+                    data: amountData,
+                    borderColor: '#FF6384',
+                    backgroundColor: '#FF638420',
+                    borderWidth: 3,
+                    fill: false,
+                    spanGaps: false,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: '#FF6384',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y1'
+                }];
+                
+                scales = {
+                    x: {
+                        display: true,
+                        title: {
+                            display: true,
+                            text: 'Date'
+                        }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Ühiku hind (€)'
+                        },
+                        beginAtZero: true
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: `Kogus (${itemUnit})`
+                        },
+                        beginAtZero: true,
+                        grid: {
+                            drawOnChartArea: false,
+                        }
+                    }
+                };
+            }
+            
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.parsed.y !== null) {
+                                        if (context.datasetIndex === 0) {
+                                            return `Ühiku hind: €${context.parsed.y}`;
+                                        } else if (context.datasetIndex === 1) {
+                                            return `Kokku hind: €${context.parsed.y}`;
+                                        } else {
+                                            return `Kogus: ${context.parsed.y} ${itemUnit}`;
+                                        }
+                                    }
+                                    return 'No data';
+                                }
+                            }
+                        }
+                    },
+                    scales: scales
+                }
+            });
+            
+            charts.push(chart);
+        }
+
+        function createCharts(invoices) {
+            // Destroy existing charts
+            charts.forEach(chart => chart.destroy());
+            charts = [];
+
+            // Create special electricity charts
+            createElekterAmountsChart(invoices);
+            createElekterPricesChart(invoices);
+
+            // Create special water charts
+            createVesiAmountsChart(invoices);
+            createVesiPricesChart(invoices);
+
+            // Create charts for other items
+            Object.keys(itemChartMap).forEach(itemName => {
+                const canvasId = itemChartMap[itemName];
+                createChart(itemName, canvasId, invoices);
+            });
+        }
+
+        fetch('/api/invoices')
+            .then(response => response.json())
+            .then(invoices => {
+                // Get all unique item names from data
+                const itemSet = new Set();
+                invoices.forEach(invoice => {
+                    invoice.items.forEach(item => itemSet.add(item.name));
+                });
+                const itemColumns = Array.from(itemSet).sort();
+
+                // Create charts
+                if (invoices.length > 0) {
+                    createCharts(invoices);
+                    document.getElementById('charts-container').style.display = 'block';
+                }
+
+                // Transform data for table template
+                const transformedData = {
+                    itemColumns: itemColumns,
+                    invoices: invoices.map(invoice => ({
+                        ...invoice,
+                        formattedDate: formatDate(invoice.invoiceDate),
+                        itemValues: itemColumns.map(column => {
+                            const item = invoice.items.find(item => item.name === column);
+                            return {
+                                hasItem: !!item,
+                                value: item ? item.itemTotal : ''
+                            };
+                        })
+                    }))
+                };
+
+                // Render table
+                const template = document.getElementById('invoice-template').innerHTML;
+                const rendered = Mustache.render(template, transformedData);
+                document.getElementById('invoice-table').innerHTML = rendered;
+                document.getElementById('loading').style.display = 'none';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('loading').innerHTML = 'Error loading invoices.';
+            });
+    </script>
+</body>
+</html>
